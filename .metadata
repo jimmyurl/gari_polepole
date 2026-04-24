@@ -1,0 +1,24 @@
+# This file tracks properties of this Flutter project.
+# Used by Flutter tool to assess capabilities and perform upgrades etc.
+version:
+  revision: "a14f74ff3a1cbd521163c5f03d68113acde3b1c"
+  channel: "stable"
+
+project_type: app
+
+# Tracks metadata for the flutter migrate command
+migration:
+  platforms:
+    - platform: root
+      create_revision: a14f74ff3a1cbd521163c5f03d68113acde3b1c
+      base_revision: a14f74ff3a1cbd521163c5f03d68113acde3b1c
+    - platform: android
+      create_revision: a14f74ff3a1cbd521163c5f03d68113acde3b1c
+      base_revision: a14f74ff3a1cbd521163c5f03d68113acde3b1c
+    - platform: ios
+      create_revision: a14f74ff3a1cbd521163c5f03d68113acde3b1c
+      base_revision: a14f74ff3a1cbd521163c5f03d68113acde3b1c
+
+  unmanaged_files:
+    - 'lib/main.dart'
+    - 'ios/Runner.xcodeproj/project.pbxproj'

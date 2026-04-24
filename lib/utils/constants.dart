@@ -1,145 +1,87 @@
 // lib/utils/constants.dart
-// Uses --dart-define to inject env vars at build time (loaded from .env)
-// Run with: flutter run --dart-define-from-file=.env
-
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
-class AppConstants {
-  // ── Supabase ────────────────────────────────────────────────
-  // Values are injected via --dart-define-from-file=.env
-  // Fallbacks are clearly labelled so the error message is obvious
-  static const supabaseUrl = String.fromEnvironment(
-    'SUPABASE_URL',
-    defaultValue: 'MISSING_SUPABASE_URL',
-  );
-  static const supabaseAnonKey = String.fromEnvironment(
-    'SUPABASE_ANON_KEY',
-    defaultValue: 'MISSING_SUPABASE_ANON_KEY',
-  );
-
-  // ── App Meta ─────────────────────────────────────────────────
-  static const appName = 'Gari Polepole';
-  static const appTagline = 'Lipa Kidogo Kidogo, Pata Gari Lako';
-  static const appEnv = String.fromEnvironment('APP_ENV', defaultValue: 'development');
-
-  // ── Demo Admin ───────────────────────────────────────────────
-  static const demoAdminEmail = String.fromEnvironment(
-    'DEMO_ADMIN_EMAIL',
-    defaultValue: 'admin@garipolepole.co.tz',
-  );
-  static const demoAdminPassword = String.fromEnvironment(
-    'DEMO_ADMIN_PASSWORD',
-    defaultValue: 'GariDemo2026!',
-  );
-}
-
+// ── Colours ──────────────────────────────────────────────────
 class AppColors {
-  static const primary = Color(0xFF1B5E20);       // Deep forest green
-  static const primaryLight = Color(0xFF2E7D32);
-  static const accent = Color(0xFFE65100);         // Orange accent
-  static const accentLight = Color(0xFFFF6D00);
-  static const background = Color(0xFFF5F5F5);
-  static const surface = Colors.white;
-  static const textPrimary = Color(0xFF1A1A1A);
-  static const textSecondary = Color(0xFF757575);
-  static const error = Color(0xFFD32F2F);
-  static const success = Color(0xFF388E3C);
-  static const warning = Color(0xFFF57C00);
-  static const info = Color(0xFF1565C0);
+  AppColors._();
 
-  // Credit company badge
-  static const creditBadge = Color(0xFF6A1B9A);   // Purple
-  static const dealerBadge = Color(0xFF0277BD);    // Blue
+  static const Color primary     = Color(0xFF1B5E20);   // deep green
+  static const Color primaryDark = Color(0xFF003300);   // darker green for gradients
+  static const Color accent      = Color(0xFFFFC107);
+  static const Color success     = Color(0xFF2E7D32);
+  static const Color error       = Color(0xFFC62828);
+  static const Color warning     = Color(0xFFF57F17);
+
+  // Surfaces & borders
+  static const Color surface     = Color(0xFFF5F5F5);
+  static const Color border      = Color(0xFFDDDDDD);
+
+  // Text
+  static const Color textPrimary   = Color(0xFF212121);
+  static const Color textSecondary = Color(0xFF757575);
+  static const Color textHint      = Color(0xFFBDBDBD);
+
+  // Status badges — background
+  static const Color activeBg  = Color(0xFFE8F5E9);   // light green
+  static const Color pendingBg = Color(0xFFFFF8E1);   // light amber
+  static const Color errorBg   = Color(0xFFFFEBEE);   // light red
+
+  // Status badges — text/icon
+  static const Color activeText  = Color(0xFF2E7D32);
+  static const Color pendingText = Color(0xFFF57F17);
+  static const Color errorText   = Color(0xFFC62828);
 }
 
-class AppTheme {
-  static ThemeData get theme => ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: AppColors.background,
-        textTheme: GoogleFonts.plusJakartaSansTextTheme(),
-        appBarTheme: AppBarTheme(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          titleTextStyle: GoogleFonts.plusJakartaSans(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: AppColors.primary, width: 2),
-          ),
-          filled: true,
-          fillColor: Colors.white,
-        ),
-        cardTheme: CardTheme(
-          elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          color: AppColors.surface,
-        ),
-      );
+// ── Constants ────────────────────────────────────────────────
+class AppConstants {
+  AppConstants._();
+
+  static const List<String> tanzaniaRegions = [
+    'Arusha', 'Dar es Salaam', 'Dodoma', 'Geita', 'Iringa',
+    'Kagera', 'Katavi', 'Kigoma', 'Kilimanjaro', 'Lindi',
+    'Manyara', 'Mara', 'Mbeya', 'Morogoro', 'Mtwara',
+    'Mwanza', 'Njombe', 'Pemba North', 'Pemba South', 'Pwani',
+    'Rukwa', 'Ruvuma', 'Shinyanga', 'Simiyu', 'Singida',
+    'Songwe', 'Tabora', 'Tanga', 'Zanzibar North', 'Zanzibar South',
+    'Zanzibar West',
+  ];
+
+  static const List<String> carMakes = [
+    'Toyota', 'Honda', 'Nissan', 'Mitsubishi', 'Suzuki',
+    'Mazda', 'Subaru', 'Isuzu', 'Mercedes-Benz', 'BMW',
+    'Volkswagen', 'Hyundai', 'Kia', 'Ford', 'Land Rover',
+    'Jeep', 'Lexus', 'Peugeot', 'Renault', 'Volvo',
+    'Chery', 'Haval', 'BYD', 'Other',
+  ];
+
+  static const List<int> instalmentDurations = [6, 12, 24];
 }
 
-class AppFormatters {
-  static final _tzsCurrency = NumberFormat('#,###', 'en_US');
+// ── Formatters ───────────────────────────────────────────────
+class AppFormat {
+  AppFormat._();
 
-  static String formatTZS(num amount) =>
-      'TZS ${_tzsCurrency.format(amount)}';
+  static final _currencyFmt = NumberFormat('#,##0', 'en_US');
+  static final _dateFmt     = DateFormat('dd MMM yyyy');
 
-  static String formatDate(DateTime date) =>
-      DateFormat('dd MMM yyyy').format(date);
+  /// Full currency: "TZS 25,000,000"
+  static String currency(num amount) =>
+      'TZS ${_currencyFmt.format(amount.round())}';
 
-  static String formatDateTime(DateTime date) =>
-      DateFormat('dd MMM yyyy, HH:mm').format(date);
+  /// Short currency: "TZS 25M" or "TZS 500K"
+  static String shortCurrency(num amount) {
+    if (amount >= 1000000) {
+      final m = amount / 1000000;
+      return 'TZS ${m % 1 == 0 ? m.toInt() : m.toStringAsFixed(1)}M';
+    } else if (amount >= 1000) {
+      final k = amount / 1000;
+      return 'TZS ${k % 1 == 0 ? k.toInt() : k.toStringAsFixed(1)}K';
+    }
+    return currency(amount);
+  }
+
+  /// Date: "24 Apr 2026"
+  static String date(DateTime? d) =>
+      d == null ? '—' : _dateFmt.format(d);
 }
-
-// ── Tanzania Regions ─────────────────────────────────────────
-const kTanzaniaRegions = [
-  'Arusha', 'Dar es Salaam', 'Dodoma', 'Geita', 'Iringa',
-  'Kagera', 'Katavi', 'Kigoma', 'Kilimanjaro', 'Lindi',
-  'Manyara', 'Mara', 'Mbeya', 'Morogoro', 'Mtwara',
-  'Mwanza', 'Njombe', 'Pemba Kaskazini', 'Pemba Kusini',
-  'Pwani', 'Rukwa', 'Ruvuma', 'Shinyanga', 'Simiyu',
-  'Singida', 'Songwe', 'Tabora', 'Tanga',
-  'Unguja Kaskazini', 'Unguja Kusini',
-];
-
-// ── Payment Methods ──────────────────────────────────────────
-const kPaymentMethods = [
-  'M-Pesa', 'Tigo Pesa', 'Airtel Money',
-  'Halopesa', 'Bank Transfer', 'Cash',
-];
-
-// ── Instalment Durations ─────────────────────────────────────
-const kInstalmentMonths = [6, 12, 24];
-
-// ── Payment Model Types ──────────────────────────────────────
-// TZ-specific: dealer manages repayment OR connects to a credit co.
-enum RepaymentModel {
-  dealer,       // Dealer collects monthly payments themselves
-  creditCompany // Dealer connects customer to a 3rd-party credit company
-}
-
-const kRepaymentModelLabels = {
-  RepaymentModel.dealer: 'Duka Linashughulikia',        // Dealer manages
-  RepaymentModel.creditCompany: 'Kampuni ya Mkopo',      // Credit company
-};
