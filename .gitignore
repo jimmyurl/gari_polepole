@@ -1,0 +1,42 @@
+# ============================================================
+# Gari Polepole — .gitignore
+# Add these lines to your existing Flutter .gitignore
+# ============================================================
+
+# Environment variables — NEVER commit secrets
+.env
+.env.*
+!.env.example
+
+# Flutter/Dart build artifacts
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# iOS
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+
+# Android
+android/.gradle/
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+
+# macOS
+macos/Pods/
+
+# Supabase local dev
+supabase/.branches/
+supabase/.temp/
