@@ -2,41 +2,113 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-// ── Colours ──────────────────────────────────────────────────
+// ── Colours ───────────────────────────────────────────────────────────────────
 class AppColors {
   AppColors._();
 
-  static const Color primary     = Color(0xFF1B5E20);   // deep green
-  static const Color primaryDark = Color(0xFF003300);   // darker green for gradients
-  static const Color accent      = Color(0xFFFFC107);
-  static const Color success     = Color(0xFF2E7D32);
-  static const Color error       = Color(0xFFC62828);
-  static const Color warning     = Color(0xFFF57F17);
+  // Brand
+  static const Color primary      = Color(0xFF1B5E20);   // deep green
+  static const Color primaryDark  = Color(0xFF003300);   // gradient start (darker)
+  static const Color primaryLight = Color(0xFF4CAF50);   // gradient end / Approved badge
+
+  static const Color accent       = Color(0xFFFFC107);   // amber
+  static const Color accentLight  = Color(0xFFFFECB3);   // light amber (on dark bg text)
+
+  // Semantic
+  static const Color success  = Color(0xFF2E7D32);
+  static const Color error    = Color(0xFFC62828);
+  static const Color warning  = Color(0xFFF57F17);
+  static const Color info     = Color(0xFF0277BD);   // blue — Completed / info
 
   // Surfaces & borders
-  static const Color surface     = Color(0xFFF5F5F5);
-  static const Color border      = Color(0xFFDDDDDD);
+  static const Color surface  = Color(0xFFF5F5F5);
+  static const Color border   = Color(0xFFDDDDDD);
 
   // Text
   static const Color textPrimary   = Color(0xFF212121);
   static const Color textSecondary = Color(0xFF757575);
   static const Color textHint      = Color(0xFFBDBDBD);
 
-  // Status badges — background
+  // Status badge backgrounds
   static const Color activeBg  = Color(0xFFE8F5E9);   // light green
   static const Color pendingBg = Color(0xFFFFF8E1);   // light amber
   static const Color errorBg   = Color(0xFFFFEBEE);   // light red
 
-  // Status badges — text/icon
+  // Status badge foreground text / icons
   static const Color activeText  = Color(0xFF2E7D32);
   static const Color pendingText = Color(0xFFF57F17);
   static const Color errorText   = Color(0xFFC62828);
 }
 
-// ── Constants ────────────────────────────────────────────────
+// ── Theme ─────────────────────────────────────────────────────────────────────
+class AppTheme {
+  AppTheme._();
+
+  static ThemeData get theme => ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: AppColors.primary,
+        scaffoldBackgroundColor: AppColors.surface,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: false,
+          titleTextStyle: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            minimumSize: const Size(double.infinity, 52),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
+                letterSpacing: 0.5),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        ),
+        cardTheme: CardTheme(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppColors.border),
+          ),
+          color: Colors.white,
+        ),
+      );
+}
+
+// ── Constants ─────────────────────────────────────────────────────────────────
 class AppConstants {
   AppConstants._();
 
+  // ── Supabase credentials (hardcoded from .env) ──
+  static const String supabaseUrl     = 'https://jwseypmwlcnyxabfaqmd.supabase.co';
+  static const String supabaseAnonKey = 'sb_publishable_q3UfU8uZXnOB2OpReNHDZA_3x_zJzSQ';
+
+  // ── App info ──
+  static const String appName = 'Gari Polepole';
+
+  // ── Tanzania regions ──
   static const List<String> tanzaniaRegions = [
     'Arusha', 'Dar es Salaam', 'Dodoma', 'Geita', 'Iringa',
     'Kagera', 'Katavi', 'Kigoma', 'Kilimanjaro', 'Lindi',
@@ -47,6 +119,7 @@ class AppConstants {
     'Zanzibar West',
   ];
 
+  // ── Car makes ──
   static const List<String> carMakes = [
     'Toyota', 'Honda', 'Nissan', 'Mitsubishi', 'Suzuki',
     'Mazda', 'Subaru', 'Isuzu', 'Mercedes-Benz', 'BMW',
@@ -55,21 +128,22 @@ class AppConstants {
     'Chery', 'Haval', 'BYD', 'Other',
   ];
 
+  // ── Instalment durations (months) ──
   static const List<int> instalmentDurations = [6, 12, 24];
 }
 
-// ── Formatters ───────────────────────────────────────────────
+// ── Formatters ────────────────────────────────────────────────────────────────
 class AppFormat {
   AppFormat._();
 
   static final _currencyFmt = NumberFormat('#,##0', 'en_US');
   static final _dateFmt     = DateFormat('dd MMM yyyy');
 
-  /// Full currency: "TZS 25,000,000"
+  /// Full: "TZS 25,000,000"
   static String currency(num amount) =>
       'TZS ${_currencyFmt.format(amount.round())}';
 
-  /// Short currency: "TZS 25M" or "TZS 500K"
+  /// Compact: "TZS 25M" / "TZS 500K"
   static String shortCurrency(num amount) {
     if (amount >= 1000000) {
       final m = amount / 1000000;
