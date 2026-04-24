@@ -114,6 +114,8 @@ class _LoginScreenState extends State<LoginScreen>
                   _buildCard(),
                   const SizedBox(height: 24),
                   _buildRegisterRow(),
+                  const SizedBox(height: 20),
+                  _buildGuestButton(),
                   const SizedBox(height: 32),
                 ],
               ),
@@ -485,6 +487,58 @@ class _LoginScreenState extends State<LoginScreen>
           ),
         ),
       ],
+    );
+  }
+
+
+  // ── Guest button ───────────────────────────────────────────────────────────
+  Widget _buildGuestButton() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: Divider(color: _kSlateLight, thickness: 1)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text("au", style: TextStyle(fontSize: 12, color: _kTextDim)),
+            ),
+            Expanded(child: Divider(color: _kSlateLight, thickness: 1)),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: OutlinedButton.icon(
+            onPressed: _continueAsGuest,
+            icon: const Icon(Icons.explore_outlined, size: 18),
+            label: const Text("ENDELEA BILA AKAUNTI",
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _kTextDim,
+              side: const BorderSide(color: _kSlateLight, width: 1.5),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          "Tazama magari bila kuingia — usajili unahitajika kwa maagizo.",
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 11, color: _kTextDim, height: 1.5),
+        ),
+      ],
+    );
+  }
+
+  void _continueAsGuest() {
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) => const DashboardScreen(isGuest: true),
+        transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
+        transitionDuration: const Duration(milliseconds: 500),
+      ),
     );
   }
 
