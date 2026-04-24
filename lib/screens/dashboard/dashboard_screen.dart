@@ -1,4 +1,3 @@
-// lib/screens/dashboard/dashboard_screen.dart
 import 'package:flutter/material.dart';
 import '../../utils/constants.dart';
 import '../../services/supabase_service.dart';
@@ -8,9 +7,15 @@ import '../orders/orders_screen.dart';
 import '../plans/plans_screen.dart';
 import '../cars/add_car_screen.dart';
 import '../orders/new_order_screen.dart';
+import '../auth/login_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  final bool isGuest;
+  
+  const DashboardScreen({
+    super.key,
+    this.isGuest = false,
+  });
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -24,10 +29,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
   List<Order> _recentOrders = [];
   bool _loading = true;
 
+  bool get _isGuest => widget.isGuest;
+
   @override
   void initState() {
     super.initState();
-    _loadData();
+    if (!_isGuest) {
+      _loadData();
+    } else {
+      _loading = false;
+    }
   }
 
   Future<void> _loadData() async {
@@ -53,9 +64,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         index: _selectedIndex,
         children: [
           _buildHome(),
-          CarsScreen(dealer: _dealer),
-          OrdersScreen(dealer: _dealer),
-          PlansScreen(dealer: _dealer),
+          if (!_isGuest) CarsScreen(dealer: _dealer) else _buildGuestBlock(),
+          if (!_isGuest) OrdersScreen(dealer: _dealer) else _buildGuestBlock(),
+          if (!_isGuest) PlansScreen(dealer: _dealer) else _buildGuestBlock(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -86,7 +97,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-      floatingActionButton: _selectedIndex == 1
+      floatingActionButton: !_isGuest && _selectedIndex == 1
           ? FloatingActionButton.extended(
               onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => AddCarScreen(dealer: _dealer!))),
@@ -94,7 +105,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               icon: const Icon(Icons.add, color: Colors.white),
               label: const Text('Ongeza Gari', style: TextStyle(color: Colors.white)),
             )
-          : _selectedIndex == 2
+          : !_isGuest && _selectedIndex == 2
               ? FloatingActionButton.extended(
                   onPressed: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => NewOrderScreen(dealer: _dealer!))),
@@ -109,6 +120,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildHome() {
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_isGuest) {
+      return _buildGuestHome();
     }
 
     return RefreshIndicator(
@@ -135,6 +150,103 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Widget _buildGuestHome() {
+    return CustomScrollView(
+      slivers: [
+        _buildAppBar(),
+        SliverPadding(
+          padding: const EdgeInsets.all(16),
+          sliver: SliverList(
+            delegate: SliverChildListDelegate([
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.primary, AppColors.primaryLight],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  children: [
+                    const Icon(Icons.explore, color: Colors.white, size: 52),
+                    const SizedBox(height: 16),
+                    const Text('Karibu Gari Polepole',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 8),
+                    const Text(
+                        'Unaweza kutazama magari bila akaunti. Ili kuweka agizo au kuongeza gari, tafadhali jisajili kama Dealer.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white70, fontSize: 14, height: 1.5)),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const LoginScreen())),
+                            style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: AppColors.primary,
+                                padding: const EdgeInsets.symmetric(vertical: 14)),
+                            child: const Text('Ingia / Jisajili',
+                                style: TextStyle(fontWeight: FontWeight.w700)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Text('Magari ya Umma',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 12),
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Text('Orodha ya magari ya umma itaonekana hapa',
+                      style: TextStyle(color: AppColors.textSecondary)),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGuestBlock() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.lock_outline, size: 64, color: Colors.grey.shade400),
+            const SizedBox(height: 16),
+            const Text('Sehemu hii inahitaji akaunti',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            const Text('Tafadhali ingia kama Dealer kuona sehemu hii',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textSecondary)),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: () => Navigator.pushReplacement(
+                  context, MaterialPageRoute(builder: (_) => const LoginScreen())),
+              child: const Text('Ingia Sasa'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildAppBar() {
     return SliverAppBar(
       expandedHeight: 120,
@@ -153,15 +265,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
       actions: [
-        IconButton(
-          icon: const Icon(Icons.logout, color: Colors.white),
-          onPressed: () async {
-            await _service.signOut();
-            if (mounted) {
-              Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
-            }
-          },
-        ),
+        if (!_isGuest)
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.white),
+            onPressed: () async {
+              await _service.signOut();
+              if (mounted) {
+                Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
+              }
+            },
+          ),
       ],
     );
   }
