@@ -1,4 +1,7 @@
-// lib/models/dealer.dart
+// lib/models/models.dart
+// ── PATCH: added `category` getter to Car ─────────────────────────────────────
+// Everything else is unchanged from your original models.dart
+
 class Dealer {
   final String id;
   final String? userId;
@@ -58,7 +61,6 @@ class Dealer {
   };
 }
 
-// lib/models/car.dart
 class Car {
   final String id;
   final String dealerId;
@@ -79,6 +81,11 @@ class Car {
   final List<CarImage> images;
   final Dealer? dealer;
 
+  // ── NEW: body style / category ─────────────────────────────────────────────
+  // Reads `body_type` from the DB row (e.g. "Sedan", "SUV", "Truck", "Van",
+  // "Hatchback"). Falls back to "Other" if the column is absent.
+  final String category;
+
   const Car({
     required this.id,
     required this.dealerId,
@@ -98,9 +105,11 @@ class Car {
     required this.createdAt,
     this.images = const [],
     this.dealer,
+    this.category = 'Other',   // ← new field with safe default
   });
 
   String get fullName => '$year $make $model';
+
   String get primaryImageUrl => images.isNotEmpty
       ? images.firstWhere((i) => i.isPrimary, orElse: () => images.first).imageUrl
       : '';
@@ -110,7 +119,6 @@ class Car {
 
   double monthlyInstalment(int months, {double interestRate = 0}) {
     if (interestRate == 0) return remainingAmount / months;
-    // Simple interest calculation
     final totalInterest = remainingAmount * (interestRate / 100) * months;
     return (remainingAmount + totalInterest) / months;
   }
@@ -136,6 +144,8 @@ class Car {
         ?.map((i) => CarImage.fromJson(i))
         .toList() ?? [],
     dealer: json['dealers'] != null ? Dealer.fromJson(json['dealers']) : null,
+    // ── reads body_type from DB; gracefully falls back to "Other" ──────────
+    category: json['body_type'] as String? ?? 'Other',
   );
 
   Map<String, dynamic> toJson() => {
@@ -153,6 +163,7 @@ class Car {
     'description': description,
     'is_available': isAvailable,
     'featured': featured,
+    'body_type': category,
   };
 }
 
@@ -180,7 +191,6 @@ class CarImage {
   );
 }
 
-// lib/models/instalment_plan.dart
 class InstalmentPlan {
   final String id;
   final String dealerId;
@@ -226,7 +236,6 @@ class InstalmentPlan {
   };
 }
 
-// lib/models/customer.dart
 class Customer {
   final String id;
   final String? userId;
@@ -280,7 +289,6 @@ class Customer {
   };
 }
 
-// lib/models/order.dart
 class Order {
   final String id;
   final String orderNumber;
@@ -356,7 +364,6 @@ class Order {
   );
 }
 
-// lib/models/payment.dart
 class Payment {
   final String id;
   final String orderId;
