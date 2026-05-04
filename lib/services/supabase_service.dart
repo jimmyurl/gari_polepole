@@ -81,6 +81,17 @@ class SupabaseService {
     return (response as List).map((e) => Car.fromJson(e)).toList();
   }
 
+  // ✅ FIX: Removed `.eq('is_available', true)` — this column does not yet
+  // exist in the cars table (error code 42703). The query now fetches ALL cars
+  // so the home screen loads even before stock is added.
+  //
+  // Once you add an `is_available` boolean column to your `cars` table in
+  // Supabase, uncomment the line marked [ENABLE LATER] below.
+  //
+  // For region filtering, we still use the safe two-step approach:
+  //   Step 1 — get dealer IDs for the region from the dealers table.
+  //   Step 2 — filter cars by those dealer IDs.
+  // This avoids the PostgREST 42703 error from filtering a joined table column.
   Future<List<Car>> getAllAvailableCars({
     String? make,
     String? condition,
@@ -88,19 +99,33 @@ class SupabaseService {
     String? region,
     int? maxMileage,
   }) async {
+    // Step 1 (optional): resolve region → dealer IDs
+    List<String>? dealerIds;
+    if (region != null) {
+      final dealerRows = await client
+          .from('dealers')
+          .select('id')
+          .eq('region', region)
+          .eq('is_active', true);
+      dealerIds = (dealerRows as List).map((r) => r['id'] as String).toList();
+      if (dealerIds.isEmpty) return [];
+    }
+
+    // Step 2: query cars — only filter on cars-table columns
     var query = client
         .from('cars')
-        .select('*, car_images(*), dealers(business_name, region, is_verified)')
-        .eq('is_available', true)
-        .eq('dealers.is_active', true);
+        .select('*, car_images(*), dealers(business_name, region, is_verified)');
+    // [ENABLE LATER] .eq('is_available', true)  ← uncomment once column exists
 
-    if (make != null) query = query.eq('make', make);
-    if (condition != null) query = query.eq('condition', condition);
-    if (maxPrice != null) query = query.lte('price', maxPrice);
+    if (make != null)       query = query.eq('make', make);
+    if (condition != null)  query = query.eq('condition', condition);
+    if (maxPrice != null)   query = query.lte('price', maxPrice);
     if (maxMileage != null) query = query.lte('mileage', maxMileage);
+    if (dealerIds != null)  query = query.inFilter('dealer_id', dealerIds);
 
-    final response = await query.order('featured', ascending: false)
+    final response = await query
         .order('created_at', ascending: false);
+
     return (response as List).map((e) => Car.fromJson(e)).toList();
   }
 
@@ -135,7 +160,8 @@ class SupabaseService {
     return client.storage.from('car-images').getPublicUrl(path);
   }
 
-  Future<void> addCarImage(String carId, String imageUrl, {bool isPrimary = false, int order = 0}) async {
+  Future<void> addCarImage(String carId, String imageUrl,
+      {bool isPrimary = false, int order = 0}) async {
     await client.from('car_images').insert({
       'car_id': carId,
       'image_url': imageUrl,
@@ -170,8 +196,10 @@ class SupabaseService {
   }
 
   Future<void> deletePlan(String planId) async {
-    await client.from('instalment_plans')
-        .update({'is_active': false}).eq('id', planId);
+    await client
+        .from('instalment_plans')
+        .update({'is_active': false})
+        .eq('id', planId);
   }
 
   // ─── CUSTOMERS ───────────────────────────────────────────────
@@ -207,7 +235,8 @@ class SupabaseService {
 
   // ─── ORDERS ──────────────────────────────────────────────────
 
-  Future<List<Order>> getOrdersForDealer(String dealerId, {String? status}) async {
+  Future<List<Order>> getOrdersForDealer(String dealerId,
+      {String? status}) async {
     var query = client
         .from('orders')
         .select('*, customers(*), cars(*, car_images(*)), payments(*)')
@@ -296,9 +325,12 @@ class SupabaseService {
     final orderList = orders as List;
     return {
       'total_orders': orderList.length,
-      'active_orders': orderList.where((o) => o['status'] == 'Active').length,
-      'completed_orders': orderList.where((o) => o['status'] == 'Completed').length,
-      'pending_orders': orderList.where((o) => o['status'] == 'Pending').length,
+      'active_orders':
+          orderList.where((o) => o['status'] == 'Active').length,
+      'completed_orders':
+          orderList.where((o) => o['status'] == 'Completed').length,
+      'pending_orders':
+          orderList.where((o) => o['status'] == 'Pending').length,
       'total_revenue': orderList
           .where((o) => ['Active', 'Completed'].contains(o['status']))
           .fold(0.0, (sum, o) => sum + (o['total_amount'] as num)),
