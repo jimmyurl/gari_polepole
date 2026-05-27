@@ -11,6 +11,8 @@ import '../plans/plans_screen.dart';
 import '../cars/add_car_screen.dart';
 import '../orders/new_order_screen.dart';
 import '../auth/login_screen.dart';
+import '../info/how_it_works_screen.dart';
+import 'car_detail_sheet.dart';
 
 // ── Palette ───────────────────────────────────────────────────────────────────
 const _kNavy       = Color(0xFF0A0F1E);
@@ -278,8 +280,10 @@ class _DashboardScreenState extends State<DashboardScreen>
         // NOTE: Dart collection-if does not allow else-if/else after a spread
         // (...[]) — each branch must be its own top-level if expression.
         if (_carsError == null && _activeCategory == 'ALL' && _query.isEmpty) ...[
-          if (_allCars.isNotEmpty)
+          if (_allCars.isNotEmpty) ...[
+            SliverToBoxAdapter(child: _buildHowItWorksBanner()),
             SliverToBoxAdapter(child: _buildHero()),
+          ],
           for (final entry in _grouped.entries) ...[
             SliverToBoxAdapter(child: _buildSectionHeader(entry.key)),
             SliverToBoxAdapter(child: _buildHorizontalRow(entry.value)),
@@ -690,13 +694,76 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
+  // ── "Jinsi Inavyofanya Kazi" promo banner ─────────────────────────────────
+  Widget _buildHowItWorksBanner() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: GestureDetector(
+        onTap: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const HowItWorksScreen())),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                _kTeal.withOpacity(0.12),
+                const Color(0xFF7C4DFF).withOpacity(0.08),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _kTeal.withOpacity(0.22)),
+          ),
+          child: Row(children: [
+            Container(
+              width: 38, height: 38,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [_kTeal, _kTealDark]),
+                borderRadius: BorderRadius.circular(11),
+                boxShadow: [BoxShadow(
+                    color: _kTeal.withOpacity(0.35),
+                    blurRadius: 10, offset: const Offset(0, 4))],
+              ),
+              child: const Icon(Icons.help_outline_rounded,
+                  color: Colors.white, size: 18),
+            ),
+            const SizedBox(width: 14),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Jinsi Inavyofanya Kazi',
+                      style: TextStyle(color: _kWhite90, fontSize: 13,
+                          fontWeight: FontWeight.w800)),
+                  SizedBox(height: 2),
+                  Text('Angalia mfumo wetu wa malipo ya awamu',
+                      style: TextStyle(color: _kTextDim, fontSize: 11)),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: _kTeal.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.arrow_forward_ios_rounded,
+                  color: _kTeal, size: 12),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   // ── Open detail sheet ──────────────────────────────────────────────────────
   void _openDetail(Car car) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _CarDetailSheet(
+      builder: (_) => CarDetailSheet(
         car: car, isGuest: _isGuest, onLogin: _promptLogin),
     );
   }
@@ -881,165 +948,6 @@ class _CarGridCard extends StatelessWidget {
                 style: const TextStyle(color: _kTextDim, fontSize: 10)),
           ])),
       ]),
-    ),
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Car detail bottom sheet
-// ─────────────────────────────────────────────────────────────────────────────
-class _CarDetailSheet extends StatelessWidget {
-  final Car car;
-  final bool isGuest;
-  final VoidCallback onLogin;
-  const _CarDetailSheet({required this.car, required this.isGuest, required this.onLogin});
-
-  @override
-  Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      initialChildSize: 0.88, maxChildSize: 0.96, minChildSize: 0.5,
-      builder: (_, sc) => Container(
-        decoration: const BoxDecoration(color: _kNavyMid,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
-        child: ListView(controller: sc, padding: EdgeInsets.zero, children: [
-          const SizedBox(height: 12),
-          Center(child: Container(width: 40, height: 4,
-              decoration: BoxDecoration(color: _kSlateLight,
-                  borderRadius: BorderRadius.circular(4)))),
-          const SizedBox(height: 16),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: ClipRRect(borderRadius: BorderRadius.circular(20),
-              child: SizedBox(height: 220,
-                child: car.primaryImageUrl.isNotEmpty
-                    ? Image.network(car.primaryImageUrl, fit: BoxFit.cover)
-                    : Container(color: _kTeal.withOpacity(0.07),
-                        child: const Center(child: Icon(Icons.directions_car_rounded,
-                            color: _kTeal, size: 80)))))),
-          const SizedBox(height: 18),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Text(car.fullName.toUpperCase(),
-                style: const TextStyle(color: _kWhite90, fontSize: 22,
-                    fontWeight: FontWeight.w900, letterSpacing: 0.3))),
-          const SizedBox(height: 14),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(children: [
-              _InfoPill(label: 'BEI', value: AppFormat.currency(car.price)),
-              const SizedBox(width: 12),
-              _InfoPill(label: 'MWAKA', value: '${car.year}'),
-            ])),
-          const SizedBox(height: 14),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Container(
-              decoration: BoxDecoration(color: _kSlate, borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: _kSlateLight)),
-              child: Column(children: [
-                _SpecRow('Hali', car.condition),
-                const Divider(height: 1, color: _kSlateLight),
-                _SpecRow('Gearbox', car.transmission),
-                const Divider(height: 1, color: _kSlateLight),
-                _SpecRow('Mafuta', car.fuelType),
-                const Divider(height: 1, color: _kSlateLight),
-                _SpecRow('Malipo ya Kwanza', AppFormat.currency(car.upfrontAmount)),
-                if (car.engineSize != null) ...[
-                  const Divider(height: 1, color: _kSlateLight),
-                  _SpecRow('Injini', car.engineSize!),
-                ],
-              ]),
-            )),
-          if (car.dealer != null) ...[
-            const SizedBox(height: 12),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(color: _kSlate,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _kSlateLight)),
-                child: Row(children: [
-                  const Icon(Icons.storefront_rounded, color: _kTeal, size: 16),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(car.dealer!.businessName,
-                      style: const TextStyle(color: _kWhite90, fontSize: 13,
-                          fontWeight: FontWeight.w600))),
-                  if (car.dealer!.isVerified)
-                    const Icon(Icons.verified_rounded, color: _kTeal, size: 16),
-                ]),
-              )),
-          ],
-          const SizedBox(height: 24),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: isGuest
-                ? Column(children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(color: _kGold.withOpacity(0.09),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: _kGold.withOpacity(0.3))),
-                      child: const Text('Ingia au Jisajili ili kuweza kuagiza gari hili.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: _kGold, fontSize: 13, fontWeight: FontWeight.w600)),
-                    ),
-                    const SizedBox(height: 12),
-                    _TealBtn(label: 'INGIA / JISAJILI', onTap: onLogin),
-                  ])
-                : _TealBtn(label: 'AGIZA SASA', onTap: () => Navigator.pop(context))),
-          const SizedBox(height: 36),
-        ]),
-      ),
-    );
-  }
-}
-
-class _InfoPill extends StatelessWidget {
-  final String label, value;
-  const _InfoPill({required this.label, required this.value});
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
-      decoration: BoxDecoration(color: _kSlate, borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: _kSlateLight)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(color: _kTextDim, fontSize: 10,
-            fontWeight: FontWeight.w600, letterSpacing: 0.7)),
-        const SizedBox(height: 4),
-        Text(value, style: const TextStyle(color: _kWhite90, fontSize: 15,
-            fontWeight: FontWeight.w800)),
-      ]),
-    ),
-  );
-}
-
-class _SpecRow extends StatelessWidget {
-  final String label, value;
-  const _SpecRow(this.label, this.value);
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      Text(label, style: const TextStyle(color: _kTextDim, fontSize: 13)),
-      Text(value, style: const TextStyle(color: _kWhite90, fontSize: 13,
-          fontWeight: FontWeight.w600)),
-    ]),
-  );
-}
-
-class _TealBtn extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  const _TealBtn({required this.label, required this.onTap});
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      height: 52,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [_kTeal, _kTealDark]),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: _kTeal.withOpacity(0.4),
-            blurRadius: 16, offset: const Offset(0, 6))],
-      ),
-      child: Center(child: Text(label, style: const TextStyle(color: Colors.white,
-          fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 1))),
     ),
   );
 }

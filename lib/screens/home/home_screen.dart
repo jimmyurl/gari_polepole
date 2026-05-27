@@ -6,6 +6,9 @@ import '../../utils/constants.dart';
 import '../../services/supabase_service.dart';
 import '../../models/models.dart';
 import '../auth/login_screen.dart';
+import '../info/how_it_works_screen.dart';
+import 'car_detail_sheet.dart';
+import 'loan_application_screen.dart';
 
 // ── Palette ───────────────────────────────────────────────────────────────────
 const _kNavy       = Color(0xFF0A0F1E);
@@ -147,7 +150,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           Text(_error ?? '', textAlign: TextAlign.center,
               style: const TextStyle(color: _kTextDim, fontSize: 12)),
           const SizedBox(height: 24),
-          _TealButton(label: 'Jaribu Tena', onTap: _loadCars),
+          GestureDetector(
+            onTap: _loadCars,
+            child: Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [_kTeal, _kTealDark]),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [BoxShadow(color: _kTeal.withOpacity(0.4),
+                    blurRadius: 14, offset: const Offset(0, 5))],
+              ),
+              child: const Center(child: Text('Jaribu Tena',
+                  style: TextStyle(color: Colors.white, fontSize: 14,
+                      fontWeight: FontWeight.w700))),
+            ),
+          ),
         ]),
       ),
     );
@@ -160,18 +178,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: [
-        // ── App bar ────────────────────────────────────────────────────────
-        SliverToBoxAdapter(child: _buildAppBar()),
-
-        // ── Search ─────────────────────────────────────────────────────────
-        SliverToBoxAdapter(child: _buildSearchBar()),
-
-        // ── Guest banner ───────────────────────────────────────────────────
-        if (widget.isGuest)
-          SliverToBoxAdapter(child: _buildGuestBanner()),
+        // ── Gradient header (appbar + search + optional guest banner) ─────
+        SliverToBoxAdapter(child: _buildGradientHeader()),
 
         // ── Category pills ─────────────────────────────────────────────────
         SliverToBoxAdapter(child: _buildCategoryTabs()),
+
+        // ── "How It Works" banner ──────────────────────────────────────────
+        if (!showGrid && _allCars.isNotEmpty)
+          SliverToBoxAdapter(child: _buildHowItWorksBanner()),
 
         // ── "Top Offers" hero banner (ALL + no search only) ────────────────
         if (!showGrid && _allCars.isNotEmpty) ...[
@@ -240,156 +255,249 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // APP BAR — Partners-style: bold title left · location chip + icon right
+  // GRADIENT HEADER — Bunny Search style: full-width gradient container
+  // with greeting, location chip, icon button, and embedded search bar.
+  // Replaces the old separate _buildAppBar + _buildSearchBar + _buildGuestBanner.
   // ─────────────────────────────────────────────────────────────────────────
-  Widget _buildAppBar() {
+  Widget _buildGradientHeader() {
     final firstName = widget.isGuest
         ? null
         : widget.dealer?.ownerName.split(' ').first;
+    final region = widget.isGuest
+        ? 'Tanzania'
+        : (widget.dealer?.region ?? 'Tanzania');
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF0D2137), // deep navy-blue
+            Color(0xFF0A1528), // darker navy
+            Color(0xFF07201F), // teal-tinted dark
+          ],
+          stops: [0.0, 0.55, 1.0],
+        ),
+      ),
+      child: Stack(
         children: [
-          // ── Left: greeting + sub-title ───────────────────────────────────
-          Expanded(
+          // ── Decorative teal glow top-right ──────────────────────────────
+          Positioned(
+            right: -60, top: -60,
+            child: Container(
+              width: 260, height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [_kTeal.withOpacity(0.14), Colors.transparent],
+                ),
+              ),
+            ),
+          ),
+          // ── Decorative gold glow bottom-left ────────────────────────────
+          Positioned(
+            left: -40, bottom: -40,
+            child: Container(
+              width: 160, height: 160,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [_kGold.withOpacity(0.07), Colors.transparent],
+                ),
+              ),
+            ),
+          ),
+
+          // ── Content ─────────────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  widget.isGuest ? 'Magari' : 'Habari, $firstName 👋',
-                  style: const TextStyle(
-                    color: _kWhite90,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.5,
-                    height: 1.1,
+                // ── Row 1: greeting + chips ────────────────────────────────
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // Greeting
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.isGuest ? 'Karibu! 🚗' : 'Habari, $firstName 👋',
+                            style: const TextStyle(
+                              color: _kWhite90,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.5,
+                              height: 1.15,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          const Text(
+                            'Gari Polepole',
+                            style: TextStyle(
+                              color: _kTeal,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Location pill
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: _kTeal.withOpacity(0.35)),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.location_on_rounded, color: _kTeal, size: 13),
+                        const SizedBox(width: 5),
+                        Text(
+                          region,
+                          style: const TextStyle(
+                            color: _kTeal, fontSize: 11, fontWeight: FontWeight.w700),
+                        ),
+                      ]),
+                    ),
+
+                    const SizedBox(width: 10),
+
+                    // Person / bell icon
+                    GestureDetector(
+                      onTap: widget.isGuest ? _promptLogin : null,
+                      child: Container(
+                        width: 40, height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(color: Colors.white.withOpacity(0.12)),
+                        ),
+                        child: Icon(
+                          widget.isGuest
+                              ? Icons.person_outline_rounded
+                              : Icons.notifications_none_rounded,
+                          color: widget.isGuest ? _kTextDim : _kWhite90,
+                          size: 19,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 18),
+
+                // ── Row 2: Search bar ──────────────────────────────────────
+                Container(
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.09),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.white.withOpacity(0.13)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
+                  child: Row(children: [
+                    const SizedBox(width: 14),
+                    Icon(Icons.search_rounded,
+                        color: _kTextDim.withOpacity(0.8), size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _searchCtrl,
+                        onChanged: (v) => setState(() => _query = v),
+                        style: const TextStyle(color: _kWhite90, fontSize: 14),
+                        decoration: InputDecoration(
+                          hintText: 'Tafuta gari, brand, aina...',
+                          hintStyle: TextStyle(
+                              color: _kTextDim.withOpacity(0.7), fontSize: 14),
+                          border: InputBorder.none,
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    if (_query.isNotEmpty)
+                      GestureDetector(
+                        onTap: () {
+                          _searchCtrl.clear();
+                          setState(() => _query = '');
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: Container(
+                            width: 22, height: 22,
+                            decoration: BoxDecoration(
+                              color: _kSlateLight,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.close_rounded,
+                                color: _kTextDim, size: 14),
+                          ),
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: _kTeal.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: _kTeal.withOpacity(0.3)),
+                          ),
+                          child: const Text(
+                            'Tafuta',
+                            style: TextStyle(
+                              color: _kTeal, fontSize: 10, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                  ]),
                 ),
-                const SizedBox(height: 3),
-                const Text(
-                  'Gari Polepole',
-                  style: TextStyle(
-                      color: _kTeal, fontSize: 13, fontWeight: FontWeight.w600),
-                ),
+
+                // ── Row 3: Guest banner (conditional) ─────────────────────
+                if (widget.isGuest) ...[
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: _promptLogin,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: _kGold.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: _kGold.withOpacity(0.28)),
+                      ),
+                      child: const Row(children: [
+                        Icon(Icons.lock_outline_rounded, color: _kGold, size: 15),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Ingia au Jisajili ili kuweza kuagiza gari',
+                            style: TextStyle(
+                              color: _kGold, fontSize: 12, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        Icon(Icons.arrow_forward_ios_rounded, color: _kGold, size: 11),
+                      ]),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-
-          // ── Right: location chip + icon ──────────────────────────────────
-          Row(children: [
-            // Location pill
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: _kSlate,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: _kSlateLight),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.location_on_rounded, color: _kTeal, size: 13),
-                const SizedBox(width: 4),
-                Text(
-                  widget.isGuest ? 'Tanzania' : (widget.dealer?.region ?? 'Tanzania'),
-                  style: const TextStyle(
-                      color: _kTeal, fontSize: 11, fontWeight: FontWeight.w700),
-                ),
-              ]),
-            ),
-
-            const SizedBox(width: 10),
-
-            // Bell / person icon
-            GestureDetector(
-              onTap: widget.isGuest ? _promptLogin : null,
-              child: Container(
-                width: 38, height: 38,
-                decoration: BoxDecoration(
-                  color: _kSlate,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _kSlateLight),
-                ),
-                child: Icon(
-                  widget.isGuest
-                      ? Icons.person_outline_rounded
-                      : Icons.notifications_none_rounded,
-                  color: widget.isGuest ? _kTextDim : _kWhite90,
-                  size: 18,
-                ),
-              ),
-            ),
-          ]),
         ],
-      ),
-    );
-  }
-
-  // ── Search bar ─────────────────────────────────────────────────────────────
-  Widget _buildSearchBar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-      child: Container(
-        height: 50,
-        decoration: BoxDecoration(
-          color: _kSlate,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _kSlateLight),
-        ),
-        child: Row(children: [
-          const SizedBox(width: 14),
-          const Icon(Icons.search_rounded, color: _kTextDim, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: _searchCtrl,
-              onChanged: (v) => setState(() => _query = v),
-              style: const TextStyle(color: _kWhite90, fontSize: 14),
-              decoration: const InputDecoration(
-                hintText: 'Tafuta gari...',
-                hintStyle: TextStyle(color: _kTextDim, fontSize: 14),
-                border: InputBorder.none,
-                isDense: true,
-              ),
-            ),
-          ),
-          if (_query.isNotEmpty)
-            GestureDetector(
-              onTap: () { _searchCtrl.clear(); setState(() => _query = ''); },
-              child: const Padding(
-                padding: EdgeInsets.only(right: 12),
-                child: Icon(Icons.close_rounded, color: _kTextDim, size: 18),
-              ),
-            ),
-        ]),
-      ),
-    );
-  }
-
-  // ── Guest banner ───────────────────────────────────────────────────────────
-  Widget _buildGuestBanner() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: GestureDetector(
-        onTap: _promptLogin,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: _kGold.withOpacity(0.09),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _kGold.withOpacity(0.3)),
-          ),
-          child: const Row(children: [
-            Icon(Icons.lock_outline_rounded, color: _kGold, size: 16),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text('Ingia au Jisajili ili kuweza kuagiza gari',
-                  style: TextStyle(
-                      color: _kGold, fontSize: 12, fontWeight: FontWeight.w600)),
-            ),
-            Icon(Icons.arrow_forward_ios_rounded, color: _kGold, size: 12),
-          ]),
-        ),
       ),
     );
   }
@@ -601,13 +709,112 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
+  // ── "Jinsi Inavyofanya Kazi" promo banner ─────────────────────────────────
+  Widget _buildHowItWorksBanner() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: GestureDetector(
+        onTap: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const HowItWorksScreen())),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                _kTeal.withOpacity(0.12),
+                const Color(0xFF7C4DFF).withOpacity(0.08),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _kTeal.withOpacity(0.22), width: 1),
+          ),
+          child: Row(children: [
+            // Icon bubble
+            Container(
+              width: 38, height: 38,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                    colors: [_kTeal, _kTealDark]),
+                borderRadius: BorderRadius.circular(11),
+                boxShadow: [BoxShadow(
+                    color: _kTeal.withOpacity(0.35),
+                    blurRadius: 10, offset: const Offset(0, 4))],
+              ),
+              child: const Icon(Icons.help_outline_rounded,
+                  color: Colors.white, size: 18),
+            ),
+            const SizedBox(width: 14),
+            // Text
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Jinsi Inavyofanya Kazi',
+                    style: TextStyle(
+                        color: _kWhite90,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Angalia mfumo wetu wa malipo ya awamu',
+                    style: TextStyle(
+                        color: _kTextDim, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            // Arrow
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: _kTeal.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.arrow_forward_ios_rounded,
+                  color: _kTeal, size: 12),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   void _openDetail(Car car) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _CarDetailSheet(
-          car: car, isGuest: widget.isGuest, onLogin: _promptLogin),
+      builder: (_) => CarDetailSheet(
+        car: car,
+        isGuest: widget.isGuest,
+        onLogin: _promptLogin,
+        // ✅ FIX: Navigation lives here in HomeScreen, where the context is
+        // stable. The sheet pops itself first, then calls this callback —
+        // by which point this BuildContext is fully alive and mounted.
+        onApplyLoan: () => _openLoanScreen(car),
+      ),
+    );
+  }
+
+  Future<void> _openLoanScreen(Car car) async {
+    // Pop the bottom sheet and wait for its close animation to finish
+    // before pushing LoanApplicationScreen.  If we push while the sheet
+    // is still animating out the Navigator ignores the push entirely.
+    Navigator.pop(context);
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LoanApplicationScreen(
+          car: car,
+          dealerId: car.dealerId,
+        ),
+      ),
     );
   }
 
@@ -754,204 +961,6 @@ class _CarGridCard extends StatelessWidget {
       ),
     );
   }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Car detail sheet — accessible to guests (view-only) and dealers (can order)
-// ─────────────────────────────────────────────────────────────────────────────
-class _CarDetailSheet extends StatelessWidget {
-  final Car car;
-  final bool isGuest;
-  final VoidCallback onLogin;
-  const _CarDetailSheet(
-      {required this.car, required this.isGuest, required this.onLogin});
-
-  @override
-  Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      initialChildSize: 0.88, maxChildSize: 0.96, minChildSize: 0.5,
-      builder: (_, sc) => Container(
-        decoration: const BoxDecoration(
-          color: _kNavyMid,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-        ),
-        child: ListView(controller: sc, padding: EdgeInsets.zero, children: [
-          const SizedBox(height: 12),
-          Center(child: Container(width: 40, height: 4,
-              decoration: BoxDecoration(color: _kSlateLight,
-                  borderRadius: BorderRadius.circular(4)))),
-          const SizedBox(height: 16),
-
-          // Car image
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: SizedBox(
-                height: 220,
-                child: car.primaryImageUrl.isNotEmpty
-                    ? Image.network(car.primaryImageUrl, fit: BoxFit.cover)
-                    : Container(color: _kTeal.withOpacity(0.07),
-                        child: const Center(child: Icon(Icons.directions_car_rounded,
-                            color: _kTeal, size: 80))),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Text(car.fullName.toUpperCase(),
-                style: const TextStyle(color: _kWhite90, fontSize: 22,
-                    fontWeight: FontWeight.w900, letterSpacing: 0.3)),
-          ),
-
-          const SizedBox(height: 14),
-
-          // Cost + Year
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(children: [
-              _InfoPill(label: 'BEI', value: AppFormat.currency(car.price)),
-              const SizedBox(width: 12),
-              _InfoPill(label: 'MWAKA', value: '${car.year}'),
-            ]),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Specs
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Container(
-              decoration: BoxDecoration(color: _kSlate,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: _kSlateLight)),
-              child: Column(children: [
-                _SpecRow('Hali', car.condition),
-                _div, _SpecRow('Gearbox', car.transmission),
-                _div, _SpecRow('Mafuta', car.fuelType),
-                _div, _SpecRow('Malipo ya Kwanza', AppFormat.currency(car.upfrontAmount)),
-                if (car.engineSize != null) ...[_div, _SpecRow('Injini', car.engineSize!)],
-              ]),
-            ),
-          ),
-
-          if (car.dealer != null) ...[
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(color: _kSlate,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _kSlateLight)),
-                child: Row(children: [
-                  const Icon(Icons.storefront_rounded, color: _kTeal, size: 16),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(car.dealer!.businessName,
-                      style: const TextStyle(color: _kWhite90, fontSize: 13,
-                          fontWeight: FontWeight.w600))),
-                  if (car.dealer!.isVerified)
-                    const Icon(Icons.verified_rounded, color: _kTeal, size: 16),
-                ]),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 24),
-
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: isGuest
-                ? Column(children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                          color: _kGold.withOpacity(0.09),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: _kGold.withOpacity(0.3))),
-                      child: const Text(
-                          'Ingia au Jisajili ili kuweza kuagiza gari hili.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: _kGold, fontSize: 13,
-                              fontWeight: FontWeight.w600)),
-                    ),
-                    const SizedBox(height: 12),
-                    _TealButton(label: 'INGIA / JISAJILI', onTap: onLogin),
-                  ])
-                : _TealButton(
-                    label: 'AGIZA SASA', onTap: () => Navigator.pop(context)),
-          ),
-
-          const SizedBox(height: 36),
-        ]),
-      ),
-    );
-  }
-
-  static const _div = Divider(height: 1, color: _kSlateLight);
-}
-
-class _InfoPill extends StatelessWidget {
-  final String label, value;
-  const _InfoPill({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 14),
-      decoration: BoxDecoration(color: _kSlate,
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: _kSlateLight)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(color: _kTextDim, fontSize: 10,
-            fontWeight: FontWeight.w600, letterSpacing: 0.7)),
-        const SizedBox(height: 4),
-        Text(value, style: const TextStyle(color: _kWhite90, fontSize: 15,
-            fontWeight: FontWeight.w800)),
-      ]),
-    ),
-  );
-}
-
-class _SpecRow extends StatelessWidget {
-  final String label, value;
-  const _SpecRow(this.label, this.value);
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      Text(label, style: const TextStyle(color: _kTextDim, fontSize: 13)),
-      Text(value, style: const TextStyle(color: _kWhite90, fontSize: 13,
-          fontWeight: FontWeight.w600)),
-    ]),
-  );
-}
-
-class _TealButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  const _TealButton({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      height: 52,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [_kTeal, _kTealDark]),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: _kTeal.withOpacity(0.4),
-            blurRadius: 16, offset: const Offset(0, 6))],
-      ),
-      child: Center(child: Text(label,
-          style: const TextStyle(color: Colors.white, fontSize: 14,
-              fontWeight: FontWeight.w800, letterSpacing: 1))),
-    ),
-  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

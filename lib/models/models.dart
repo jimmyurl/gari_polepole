@@ -1,6 +1,4 @@
 // lib/models/models.dart
-// ── PATCH: added `category` getter to Car ─────────────────────────────────────
-// Everything else is unchanged from your original models.dart
 
 class Dealer {
   final String id;
@@ -40,7 +38,7 @@ class Dealer {
     ownerName: json['owner_name'],
     phone: json['phone'],
     email: json['email'],
-    location: json['location'],
+    location: json['location'] as String? ?? '',
     region: json['region'],
     tinNumber: json['tin_number'],
     logoUrl: json['logo_url'],
@@ -81,9 +79,7 @@ class Car {
   final List<CarImage> images;
   final Dealer? dealer;
 
-  // ── NEW: body style / category ─────────────────────────────────────────────
-  // Reads `body_type` from the DB row (e.g. "Sedan", "SUV", "Truck", "Van",
-  // "Hatchback"). Falls back to "Other" if the column is absent.
+  /// Body style from the DB `category` column (e.g. "Sedan", "SUV", "Truck").
   final String category;
 
   const Car({
@@ -105,14 +101,24 @@ class Car {
     required this.createdAt,
     this.images = const [],
     this.dealer,
-    this.category = 'Other',   // ← new field with safe default
+    this.category = 'Other',
   });
+
+  // ── Computed getters ──────────────────────────────────────────────────────
 
   String get fullName => '$year $make $model';
 
+  /// URL of the primary image, or first image, or empty string.
   String get primaryImageUrl => images.isNotEmpty
       ? images.firstWhere((i) => i.isPrimary, orElse: () => images.first).imageUrl
       : '';
+
+  /// Flat list of all image URLs.
+  List<String> get imageUrls => images.map((i) => i.imageUrl).toList();
+
+  /// Images filtered by angle key ('front','rear','sides','interior').
+  List<CarImage> imagesByAngle(String angle) =>
+      images.where((i) => i.angle == angle).toList();
 
   double get upfrontAmount => price * 0.5;
   double get remainingAmount => price * 0.5;
@@ -129,12 +135,12 @@ class Car {
     make: json['make'],
     model: json['model'],
     year: json['year'],
-    color: json['color'],
+    color: json['color'] as String? ?? '',
     mileage: json['mileage'] ?? 0,
     engineSize: json['engine_size'],
-    transmission: json['transmission'] ?? 'Manual',
-    fuelType: json['fuel_type'] ?? 'Petrol',
-    condition: json['condition'] ?? 'Foreign Used',
+    transmission: json['transmission'] as String? ?? 'Manual',
+    fuelType: json['fuel_type'] as String? ?? 'Petrol',
+    condition: json['condition'] as String? ?? 'Used',
     price: (json['price'] as num).toDouble(),
     description: json['description'],
     isAvailable: json['is_available'] ?? true,
@@ -144,8 +150,7 @@ class Car {
         ?.map((i) => CarImage.fromJson(i))
         .toList() ?? [],
     dealer: json['dealers'] != null ? Dealer.fromJson(json['dealers']) : null,
-    // ── reads body_type from DB; gracefully falls back to "Other" ──────────
-    category: json['body_type'] as String? ?? 'Other',
+    category: json['category'] as String? ?? 'Other',
   );
 
   Map<String, dynamic> toJson() => {
@@ -163,7 +168,7 @@ class Car {
     'description': description,
     'is_available': isAvailable,
     'featured': featured,
-    'body_type': category,
+    'category': category,
   };
 }
 
@@ -174,20 +179,25 @@ class CarImage {
   final bool isPrimary;
   final int displayOrder;
 
+  /// Angle this image belongs to: 'front' | 'rear' | 'sides' | 'interior'
+  final String angle;
+
   const CarImage({
     required this.id,
     required this.carId,
     required this.imageUrl,
     this.isPrimary = false,
     this.displayOrder = 0,
+    this.angle = 'front',
   });
 
   factory CarImage.fromJson(Map<String, dynamic> json) => CarImage(
     id: json['id'],
     carId: json['car_id'],
-    imageUrl: json['image_url'],
+    imageUrl: json['url'] as String? ?? '',
     isPrimary: json['is_primary'] ?? false,
-    displayOrder: json['display_order'] ?? 0,
+    displayOrder: json['display_order'] as int? ?? 0,
+    angle: json['angle'] as String? ?? 'front',
   );
 }
 
