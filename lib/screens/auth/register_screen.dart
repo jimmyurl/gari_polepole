@@ -1,4 +1,5 @@
 // lib/screens/auth/register_screen.dart
+import '../../utils/palette.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -7,14 +8,14 @@ import '../../services/supabase_service.dart';
 import '../dashboard/dashboard_screen.dart';
 
 // ── Same palette as login_screen ─────────────────────────────────────────────
-const _kNavy       = Color(0xFF0A0F1E);
-const _kNavyMid    = Color(0xFF111827);
-const _kTeal       = Color(0xFF00C9A7);
-const _kTealDark   = Color(0xFF00897B);
-const _kGold       = Color(0xFFFFBE0B);
-const _kSlate      = Color(0xFF1E2A3A);
-const _kSlateLight = Color(0xFF2D3E52);
-const _kTextDim    = Color(0xFF8899AA);
+const _kNavy       = Pal.bg;
+const _kNavyMid    = Pal.bgMid;
+const _kTeal       = Pal.blue;
+const _kTealDark   = Pal.blueDark;
+const _kGold       = Pal.gold;
+const _kSlate      = Pal.card;
+const _kSlateLight = Pal.cardHi;
+const _kTextDim    = Pal.textDim;
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -178,7 +179,7 @@ class _RegisterScreenState extends State<RegisterScreen>
       const Text('Gari Polepole',
           style: TextStyle(
               fontSize: 22, fontWeight: FontWeight.w900,
-              color: Colors.white, letterSpacing: -0.5)),
+              color: Pal.text, letterSpacing: -0.5)),
       const SizedBox(height: 4),
       Text('Fungua duka lako la magari leo',
           style: TextStyle(fontSize: 12, color: _kTextDim,
@@ -257,7 +258,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             borderRadius: BorderRadius.circular(28),
             border: Border.all(color: _kSlateLight, width: 1.5),
             boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.4),
+              BoxShadow(color: Pal.blue.withOpacity(0.12),
                   blurRadius: 40, offset: const Offset(0, 20)),
             ],
           ),
@@ -271,7 +272,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                   _step == 0 ? 'Taarifa za Akaunti' : 'Taarifa za Duka',
                   style: const TextStyle(
                       fontSize: 20, fontWeight: FontWeight.w800,
-                      color: Colors.white),
+                      color: Pal.text),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -367,7 +368,7 @@ class _RegisterScreenState extends State<RegisterScreen>
       DropdownButtonFormField<String>(
         value: _selectedRegion,
         dropdownColor: _kNavyMid,
-        style: const TextStyle(color: Colors.white, fontSize: 15),
+        style: const TextStyle(color: Pal.text, fontSize: 15),
         icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _kTextDim),
         decoration: InputDecoration(
           prefixIcon: const Icon(Icons.location_on_outlined,
@@ -389,7 +390,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             .map((r) => DropdownMenuItem(
                 value: r,
                 child: Text(r,
-                    style: const TextStyle(color: Colors.white))))
+                    style: const TextStyle(color: Pal.text))))
             .toList(),
         onChanged: (v) => setState(() => _selectedRegion = v!),
         validator: (v) => v == null ? 'Chagua mkoa' : null,
@@ -500,7 +501,7 @@ class _RegisterScreenState extends State<RegisterScreen>
         controller: controller,
         keyboardType: type,
         obscureText: obscure,
-        style: const TextStyle(color: Colors.white, fontSize: 15),
+        style: const TextStyle(color: Pal.text, fontSize: 15),
         validator: validator,
         decoration: InputDecoration(
           hintText: hint,
@@ -663,7 +664,7 @@ class _MeshPainter extends CustomPainter {
 
   void _drawGrid(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = Colors.white.withOpacity(0.025)
+      ..color = Pal.blue.withOpacity(0.05)
       ..strokeWidth = 0.5;
     for (double x = 0; x < size.width; x += 40) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), p);

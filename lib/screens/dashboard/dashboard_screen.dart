@@ -1,4 +1,5 @@
 // lib/screens/dashboard/dashboard_screen.dart
+import '../../utils/palette.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,18 +13,19 @@ import '../cars/add_car_screen.dart';
 import '../orders/new_order_screen.dart';
 import '../auth/login_screen.dart';
 import '../info/how_it_works_screen.dart';
-import 'car_detail_sheet.dart';
+import '../home/car_detail_sheet.dart';
+import '../home/loan_application_screen.dart';
 
 // ── Palette ───────────────────────────────────────────────────────────────────
-const _kNavy       = Color(0xFF0A0F1E);
-const _kNavyMid    = Color(0xFF111827);
-const _kTeal       = Color(0xFF00C9A7);
-const _kTealDark   = Color(0xFF00897B);
-const _kGold       = Color(0xFFFFBE0B);
-const _kSlate      = Color(0xFF1E2A3A);
-const _kSlateLight = Color(0xFF2D3E52);
-const _kTextDim    = Color(0xFF8899AA);
-const _kWhite90    = Color(0xE6FFFFFF);
+const _kNavy       = Pal.bg;
+const _kNavyMid    = Pal.bgMid;
+const _kTeal       = Pal.blue;
+const _kTealDark   = Pal.blueDark;
+const _kGold       = Pal.gold;
+const _kSlate      = Pal.card;
+const _kSlateLight = Pal.cardHi;
+const _kTextDim    = Pal.textDim;
+const _kWhite90    = Pal.text;
 
 const _kAllCategories = ['Sedan', 'SUV', 'Truck', 'Van', 'Hatchback', 'Other'];
 
@@ -125,7 +127,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
+        statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
         backgroundColor: _kNavy,
@@ -173,7 +176,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         color: _kNavyMid,
         border: const Border(top: BorderSide(color: _kSlateLight, width: 1)),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 20,
+          BoxShadow(color: Pal.blue.withOpacity(0.12), blurRadius: 20,
               offset: const Offset(0, -4)),
         ],
       ),
@@ -758,13 +761,34 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   // ── Open detail sheet ──────────────────────────────────────────────────────
-  void _openDetail(Car car) {
+void _openDetail(Car car) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => CarDetailSheet(
-        car: car, isGuest: _isGuest, onLogin: _promptLogin),
+        car: car,
+        isGuest: _isGuest,
+        onLogin: _promptLogin,
+        onApplyLoan: () => _openLoanScreen(car),
+        isWishlisted: false,          // dashboard has no wishlist state
+        onToggleWishlist: () {},      // no-op for dealer view
+      ),
+    );
+  }
+
+  Future<void> _openLoanScreen(Car car) async {
+    Navigator.pop(context); // close the bottom sheet
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LoanApplicationScreen(
+          car: car,
+          dealerId: car.dealerId,
+        ),
+      ),
     );
   }
 
@@ -880,7 +904,7 @@ class _CarHorizontalCard extends StatelessWidget {
       width: 168,
       decoration: BoxDecoration(color: _kSlate, borderRadius: BorderRadius.circular(18),
           border: Border.all(color: _kSlateLight),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.22),
+          boxShadow: [BoxShadow(color: Pal.blue.withOpacity(0.12),
               blurRadius: 14, offset: const Offset(0, 6))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         ClipRRect(
@@ -989,7 +1013,7 @@ class _MeshPainter extends CustomPainter {
         cy: size.height * (0.9 + 0.05 * math.sin(t * math.pi * 2 + 2)),
         r: size.width * 0.35, color: _kGold.withOpacity(0.04));
 
-    final gp = Paint()..color = Colors.white.withOpacity(0.022)..strokeWidth = 0.5;
+    final gp = Paint()..color = Pal.blue.withOpacity(0.05)..strokeWidth = 0.5;
     for (double x = 0; x < size.width; x += 40) canvas.drawLine(Offset(x, 0), Offset(x, size.height), gp);
     for (double y = 0; y < size.height; y += 40) canvas.drawLine(Offset(0, y), Offset(size.width, y), gp);
   }

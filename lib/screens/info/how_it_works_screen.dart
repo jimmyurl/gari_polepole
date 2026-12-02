@@ -3,17 +3,18 @@
 // "Jinsi Inavyofanya Kazi" — Tanzanian car dealer financing explained
 // Step-by-step visual journey: visit → choose → deposit → credit → monthly
 //
+import '../../utils/palette.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-const _kNavy       = Color(0xFF0A0F1E);
-const _kTeal       = Color(0xFF00C9A7);
-const _kTealDark   = Color(0xFF00897B);
-const _kGold       = Color(0xFFFFBE0B);
-const _kSlate      = Color(0xFF1E2A3A);
-const _kSlateLight = Color(0xFF2D3E52);
-const _kTextDim    = Color(0xFF8899AA);
-const _kWhite90    = Color(0xE6FFFFFF);
+const _kNavy       = Pal.bg;
+const _kTeal       = Pal.blue;
+const _kTealDark   = Pal.blueDark;
+const _kGold       = Pal.gold;
+const _kSlate      = Pal.card;
+const _kSlateLight = Pal.cardHi;
+const _kTextDim    = Pal.textDim;
+const _kWhite90    = Pal.text;
 
 // Each step in the financing journey
 class _Step {
@@ -550,7 +551,7 @@ class _MeshPainter extends CustomPainter {
         cx: size.width * (0.9 + 0.07 * math.cos(t * math.pi * 2)),
         cy: size.height * (0.5 + 0.08 * math.sin(t * math.pi * 2 + 1)),
         r: size.width * 0.4, color: const Color(0xFF1565C0).withOpacity(0.06));
-    final gp = Paint()..color = Colors.white.withOpacity(0.018)..strokeWidth = 0.5;
+    final gp = Paint()..color = Pal.blue.withOpacity(0.05)..strokeWidth = 0.5;
     for (double x = 0; x < size.width; x += 40) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), gp);
     }

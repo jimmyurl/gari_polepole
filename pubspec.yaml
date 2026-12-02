@@ -10,36 +10,15 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  
-  # Supabase
+
+  # Backend
   supabase_flutter: ^2.5.0
-  
-  # State Management
-  flutter_bloc: ^8.1.5
-  equatable: ^2.0.5
-  
-  # Navigation
-  go_router: ^13.2.0
-  
-  # UI
-  google_fonts: ^6.2.1
-  flutter_svg: ^2.0.10+1
-  cached_network_image: ^3.3.1
-  shimmer: ^3.0.0
-  smooth_page_indicator: ^1.1.0
-  carousel_slider: ^4.2.1
-  
-  # Forms & Validation
-  reactive_forms: ^17.0.1
-  
-  # Utils
-  intl: ^0.19.0
-  uuid: ^4.4.0
-  shared_preferences: ^2.2.3
+
+  # Used by the code
+  intl: ^0.20.2              # Flutter SDK pins intl 0.20.x
   image_picker: ^1.1.2
-  
-  # Charts
-  fl_chart: ^0.68.0
+  url_launcher: ^6.3.0       # call / WhatsApp / open documents
+  shared_preferences: ^2.2.3 # remembers the Light / Dark / System choice
 
 dev_dependencies:
   flutter_test:

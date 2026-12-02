@@ -1,18 +1,20 @@
 // lib/screens/home/car_detail_sheet.dart
+import '../../utils/palette.dart';
 import 'package:flutter/material.dart';
 import '../../models/models.dart';
 import '../../utils/constants.dart';
 import '../auth/login_screen.dart';
+import '../home/loan_application_screen.dart';
 
-const _kNavy       = Color(0xFF0A0F1E);
-const _kNavyMid    = Color(0xFF111827);
-const _kTeal       = Color(0xFF00C9A7);
-const _kTealDark   = Color(0xFF00897B);
-const _kGold       = Color(0xFFFFBE0B);
-const _kSlate      = Color(0xFF1E2A3A);
-const _kSlateLight = Color(0xFF2D3E52);
-const _kTextDim    = Color(0xFF8899AA);
-const _kWhite90    = Color(0xE6FFFFFF);
+const _kNavy       = Pal.bg;
+const _kNavyMid    = Pal.bgMid;
+const _kTeal       = Pal.blue;
+const _kTealDark   = Pal.blueDark;
+const _kGold       = Pal.gold;
+const _kSlate      = Pal.card;
+const _kSlateLight = Pal.cardHi;
+const _kTextDim    = Pal.textDim;
+const _kWhite90    = Pal.text;
 
 // Angle tabs — order matches DB keys
 const _kAngleKeys   = ['front', 'rear', 'sides', 'interior'];
@@ -28,12 +30,14 @@ class CarDetailSheet extends StatefulWidget {
   final Car car;
   final bool isGuest;
   final VoidCallback onLogin;
+  final VoidCallback onApplyLoan;
 
   const CarDetailSheet({
     super.key,
     required this.car,
     required this.isGuest,
     required this.onLogin,
+    required this.onApplyLoan,
   });
 
   @override
@@ -293,6 +297,17 @@ class _CarDetailSheetState extends State<CarDetailSheet> {
                       onTap: () => Navigator.pop(context)),
             ),
 
+            const SizedBox(height: 12),
+
+            // Bank loan button — parent (DashboardScreen) owns the navigation
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: _OutlineButton(
+                label: '💳  OMBA MKOPO WA MAGARI',
+                onTap: widget.onApplyLoan,
+              ),
+            ),
+
             const SizedBox(height: 36),
           ],
         ),
@@ -548,4 +563,31 @@ class _TealButton extends StatelessWidget {
           ),
         ),
       );
+}
+
+class _OutlineButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  const _OutlineButton({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      height: 52,
+      decoration: BoxDecoration(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _kSlateLight, width: 1.5),
+      ),
+      child: Center(
+        child: Text(label,
+            style: const TextStyle(
+                color: _kWhite90,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5)),
+      ),
+    ),
+  );
 }

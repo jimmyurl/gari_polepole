@@ -314,6 +314,25 @@ class SupabaseService {
     return Payment.fromJson(response);
   }
 
+  // ─── LENDERS ─────────────────────────────────────────────────
+
+  /// Lender ids this dealer has a financing contract with.
+  /// Returns null when the `dealer_lenders` table is missing/empty/unreachable,
+  /// so the app falls back to the built-in lender list instead of breaking.
+  Future<Set<String>?> getLenderIdsForDealer(String dealerId) async {
+    try {
+      final rows = await client
+          .from('dealer_lenders')
+          .select('lender_id')
+          .eq('dealer_id', dealerId)
+          .eq('is_active', true);
+      final ids = (rows as List).map((r) => r['lender_id'] as String).toSet();
+      return ids.isEmpty ? null : ids;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ─── ANALYTICS ───────────────────────────────────────────────
 
   Future<Map<String, dynamic>> getDealerStats(String dealerId) async {

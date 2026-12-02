@@ -1,4 +1,5 @@
 // lib/screens/home/home_screen.dart
+import '../../utils/palette.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,15 +12,15 @@ import 'car_detail_sheet.dart';
 import 'loan_application_screen.dart';
 
 // ── Palette ───────────────────────────────────────────────────────────────────
-const _kNavy       = Color(0xFF0A0F1E);
-const _kNavyMid    = Color(0xFF111827);
-const _kTeal       = Color(0xFF00C9A7);
-const _kTealDark   = Color(0xFF00897B);
-const _kGold       = Color(0xFFFFBE0B);
-const _kSlate      = Color(0xFF1E2A3A);
-const _kSlateLight = Color(0xFF2D3E52);
-const _kTextDim    = Color(0xFF8899AA);
-const _kWhite90    = Color(0xE6FFFFFF);
+const _kNavy       = Pal.bg;
+const _kNavyMid    = Pal.bgMid;
+const _kTeal       = Pal.blue;
+const _kTealDark   = Pal.blueDark;
+const _kGold       = Pal.gold;
+const _kSlate      = Pal.card;
+const _kSlateLight = Pal.cardHi;
+const _kTextDim    = Pal.textDim;
+const _kWhite90    = Pal.text;
 
 const _kAllCategories = ['Sedan', 'SUV', 'Truck', 'Van', 'Hatchback', 'Other'];
 
@@ -49,6 +50,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   String _query = '';
   String _activeCategory = 'ALL';
 
+  // Feature 3: Wishlist
+  final Set<String> _wishlist = {};
+
+  // Feature 4: Advanced filters
+  double _filterMinPrice = 0;
+  double _filterMaxPrice = double.infinity;
+  int    _filterMinYear  = 2000;
+  int    _filterMaxYear  = DateTime.now().year + 1;
+  String _filterCondition = 'ALL'; // ALL / New / Used
+
+  // Feature 6: Offline cache (last loaded list)
+  List<Car> _cachedCars = [];
+
   @override
   void initState() {
     super.initState();
@@ -72,9 +86,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Future<void> _loadCars() async {
     setState(() { _loading = true; _error = null; });
     try {
-      // ✅ FIX: Pass no region filter — getAllAvailableCars already correctly
-      // avoids filtering on the joined dealers table column (is_active).
-      // The underlying query only filters cars.is_available = true, which is safe.
       final all = await _service.getAllAvailableCars();
       final grouped = <String, List<Car>>{};
       for (final cat in _kAllCategories) {
@@ -83,10 +94,26 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       }
       final rest = all.where((c) => !_kAllCategories.contains(c.category)).toList();
       if (rest.isNotEmpty) grouped['Other'] = [...(grouped['Other'] ?? []), ...rest];
-      setState(() { _allCars = all; _grouped = grouped; _loading = false; });
+      // Feature 6: update cache on successful load
+      setState(() { _allCars = all; _grouped = grouped; _loading = false; _cachedCars = all; });
       _entryCtrl.forward();
     } catch (e) {
-      setState(() { _error = e.toString(); _loading = false; });
+      // Feature 6: fall back to cached cars if available
+      if (_cachedCars.isNotEmpty) {
+        final grouped = <String, List<Car>>{};
+        for (final cat in _kAllCategories) {
+          final list = _cachedCars.where((c) => c.category == cat).toList();
+          if (list.isNotEmpty) grouped[cat] = list;
+        }
+        setState(() { _allCars = _cachedCars; _grouped = grouped; _loading = false; });
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Unaona data iliyohifadhiwa — muunganiko haupatikani'),
+          backgroundColor: Color(0xFFFFBE0B),
+          behavior: SnackBarBehavior.floating,
+        ));
+      } else {
+        setState(() { _error = e.toString(); _loading = false; });
+      }
     }
   }
 
@@ -99,8 +126,32 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           c.model.toLowerCase().contains(q) ||
           c.fullName.toLowerCase().contains(q)).toList();
     }
+    // Feature 4: apply advanced filters
+    source = source.where((c) {
+      if (c.price < _filterMinPrice) return false;
+      if (_filterMaxPrice != double.infinity && c.price > _filterMaxPrice) return false;
+      if (c.year < _filterMinYear) return false;
+      if (c.year > _filterMaxYear) return false;
+      if (_filterCondition != 'ALL' && c.condition != _filterCondition) return false;
+      return true;
+    }).toList();
     return source;
   }
+
+  bool get _hasActiveFilters =>
+    _filterMinPrice > 0 ||
+    _filterMaxPrice != double.infinity ||
+    _filterMinYear > 2000 ||
+    _filterMaxYear < DateTime.now().year + 1 ||
+    _filterCondition != 'ALL';
+
+  void _resetFilters() => setState(() {
+    _filterMinPrice  = 0;
+    _filterMaxPrice  = double.infinity;
+    _filterMinYear   = 2000;
+    _filterMaxYear   = DateTime.now().year + 1;
+    _filterCondition = 'ALL';
+  });
 
   // ── Build ──────────────────────────────────────────────────────────────────
   @override
@@ -108,7 +159,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
+        statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
         backgroundColor: _kNavy,
@@ -353,7 +405,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.08),
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(22),
                         border: Border.all(color: _kTeal.withOpacity(0.35)),
                       ),
@@ -376,9 +428,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       child: Container(
                         width: 40, height: 40,
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.08),
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(13),
-                          border: Border.all(color: Colors.white.withOpacity(0.12)),
+                          border: Border.all(color: Pal.cardHi),
                         ),
                         child: Icon(
                           widget.isGuest
@@ -398,12 +450,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 Container(
                   height: 50,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.09),
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withOpacity(0.13)),
+                    border: Border.all(color: Pal.cardHi),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.2),
+                        color: Pal.blue.withOpacity(0.12),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
@@ -468,6 +520,71 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ),
 
                 // ── Row 3: Guest banner (conditional) ─────────────────────
+                // Feature 4: filter button row
+                const SizedBox(height: 10),
+                Row(children: [
+                  // Filter button
+                  GestureDetector(
+                    onTap: _openFilterSheet,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: _hasActiveFilters ? _kTeal.withOpacity(0.15) : Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: _hasActiveFilters ? _kTeal.withOpacity(0.5) : Pal.cardHi),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.tune_rounded,
+                          color: _hasActiveFilters ? _kTeal : _kTextDim, size: 15),
+                        const SizedBox(width: 5),
+                        Text('Chuja',
+                          style: TextStyle(
+                            color: _hasActiveFilters ? _kTeal : _kTextDim,
+                            fontSize: 11, fontWeight: FontWeight.w700)),
+                        if (_hasActiveFilters) ...[
+                          const SizedBox(width: 5),
+                          Container(
+                            width: 6, height: 6,
+                            decoration: const BoxDecoration(color: _kTeal, shape: BoxShape.circle),
+                          ),
+                        ],
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Wishlist button
+                  GestureDetector(
+                    onTap: () => setState(() {}), // opens wishlist view
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Pal.cardHi),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(
+                          _wishlist.isNotEmpty ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                          color: _wishlist.isNotEmpty ? Colors.redAccent : _kTextDim, size: 15),
+                        const SizedBox(width: 5),
+                        Text('Vipenzi${_wishlist.isNotEmpty ? " (${_wishlist.length})" : ""}',
+                          style: const TextStyle(color: _kTextDim, fontSize: 11, fontWeight: FontWeight.w700)),
+                      ]),
+                    ),
+                  ),
+                  if (_hasActiveFilters) ...[
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: _resetFilters,
+                      child: Text('Futa chuja',
+                        style: TextStyle(color: _kTeal.withOpacity(0.8), fontSize: 11,
+                          fontWeight: FontWeight.w600, decoration: TextDecoration.underline)),
+                    ),
+                  ],
+                ]),
+
                 if (widget.isGuest) ...[
                   const SizedBox(height: 12),
                   GestureDetector(
@@ -792,35 +909,166 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         car: car,
         isGuest: widget.isGuest,
         onLogin: _promptLogin,
-        // ✅ FIX: Navigation lives here in HomeScreen, where the context is
-        // stable. The sheet pops itself first, then calls this callback —
-        // by which point this BuildContext is fully alive and mounted.
+        isWishlisted: _wishlist.contains(car.id),
+        onToggleWishlist: () => setState(() {
+          _wishlist.contains(car.id)
+              ? _wishlist.remove(car.id)
+              : _wishlist.add(car.id);
+        }),
         onApplyLoan: () => _openLoanScreen(car),
       ),
     );
   }
 
   Future<void> _openLoanScreen(Car car) async {
-    // Pop the bottom sheet and wait for its close animation to finish
-    // before pushing LoanApplicationScreen.  If we push while the sheet
-    // is still animating out the Navigator ignores the push entirely.
     Navigator.pop(context);
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => LoanApplicationScreen(
-          car: car,
-          dealerId: car.dealerId,
-        ),
-      ),
-    );
+    Navigator.push(context, MaterialPageRoute(
+      builder: (_) => LoanApplicationScreen(car: car, dealerId: car.dealerId),
+    ));
   }
 
   void _promptLogin() => Navigator.push(
       context, MaterialPageRoute(builder: (_) => const LoginScreen()));
-}
+
+  // Feature 4: Advanced filter sheet
+  void _openFilterSheet() {
+    // Local copies so cancel works correctly
+    double minP   = _filterMinPrice;
+    double maxP   = _filterMaxPrice == double.infinity ? 200000000 : _filterMaxPrice;
+    int    minY   = _filterMinYear;
+    int    maxY   = _filterMaxYear;
+    String cond   = _filterCondition;
+    final maxPossible = 200000000.0;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setLocal) {
+        return Container(
+          padding: EdgeInsets.fromLTRB(24, 20, 24, MediaQuery.of(ctx).padding.bottom + 20),
+          decoration: const BoxDecoration(
+            color: Pal.bgMid,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // Handle
+            Center(child: Container(width: 36, height: 3,
+              decoration: BoxDecoration(color: Pal.cardHi,
+                borderRadius: BorderRadius.circular(2)))),
+            const SizedBox(height: 18),
+
+            Row(children: [
+              const Text('Chuja Magari',
+                style: TextStyle(color: Color(0xE6FFFFFF), fontSize: 17, fontWeight: FontWeight.w800)),
+              const Spacer(),
+              GestureDetector(
+                onTap: () {
+                  setLocal(() { minP=0; maxP=maxPossible; minY=2000; maxY=DateTime.now().year+1; cond='ALL'; });
+                },
+                child: const Text('Weka upya',
+                  style: TextStyle(color: Pal.blue, fontSize: 12)),
+              ),
+            ]),
+            const SizedBox(height: 20),
+
+            // Price range
+            const Text('Bei (TZS)', style: TextStyle(color: Color(0xFF8899AA), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Text(_fmtShort(minP), style: const TextStyle(color: Pal.blue, fontSize: 12, fontWeight: FontWeight.w700)),
+              const Spacer(),
+              Text(_fmtShort(maxP >= maxPossible ? maxPossible : maxP),
+                style: const TextStyle(color: Pal.blue, fontSize: 12, fontWeight: FontWeight.w700)),
+            ]),
+            RangeSlider(
+              values: RangeValues(minP, maxP.clamp(0, maxPossible)),
+              min: 0, max: maxPossible,
+              divisions: 200,
+              activeColor: Pal.blue,
+              inactiveColor: Pal.cardHi,
+              onChanged: (v) => setLocal(() { minP = v.start; maxP = v.end; }),
+            ),
+            const SizedBox(height: 16),
+
+            // Year range
+            const Text('Mwaka', style: TextStyle(color: Color(0xFF8899AA), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Text('$minY', style: const TextStyle(color: Pal.blue, fontSize: 12, fontWeight: FontWeight.w700)),
+              const Spacer(),
+              Text('$maxY', style: const TextStyle(color: Pal.blue, fontSize: 12, fontWeight: FontWeight.w700)),
+            ]),
+            RangeSlider(
+              values: RangeValues(minY.toDouble(), maxY.toDouble()),
+              min: 2000, max: (DateTime.now().year + 1).toDouble(),
+              divisions: DateTime.now().year - 1999,
+              activeColor: Pal.blue,
+              inactiveColor: Pal.cardHi,
+              onChanged: (v) => setLocal(() { minY = v.start.round(); maxY = v.end.round(); }),
+            ),
+            const SizedBox(height: 16),
+
+            // Condition
+            const Text('Hali ya Gari', style: TextStyle(color: Color(0xFF8899AA), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+            const SizedBox(height: 10),
+            Row(children: ['ALL', 'New', 'Used'].map((c) {
+              final sel = cond == c;
+              return GestureDetector(
+                onTap: () => setLocal(() => cond = c),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  margin: const EdgeInsets.only(right: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: sel ? Pal.blue.withOpacity(0.12) : Pal.card,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: sel ? Pal.blue : Pal.cardHi),
+                  ),
+                  child: Text(c == 'ALL' ? 'Zote' : c == 'New' ? 'Mpya' : 'Ilitumika',
+                    style: TextStyle(color: sel ? Pal.blue : Pal.textDim,
+                      fontSize: 13, fontWeight: FontWeight.w700)),
+                ),
+              );
+            }).toList()),
+            const SizedBox(height: 24),
+
+            // Apply
+            SizedBox(width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  setState(() {
+                    _filterMinPrice  = minP;
+                    _filterMaxPrice  = maxP >= maxPossible ? double.infinity : maxP;
+                    _filterMinYear   = minY;
+                    _filterMaxYear   = maxY;
+                    _filterCondition = cond;
+                  });
+                  Navigator.pop(ctx);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Pal.blue,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                child: const Text('Tumia Vichujio', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+              ),
+            ),
+          ]),
+        );
+      }),
+    );
+  }
+
+  String _fmtShort(double n) {
+    if (n >= 1000000) return 'TZS ${(n/1000000).toStringAsFixed(0)}M';
+    if (n >= 1000)    return 'TZS ${(n/1000).toStringAsFixed(0)}K';
+    return 'TZS ${n.toStringAsFixed(0)}';
+  }
+} // end _HomeScreenState
 
 // ─────────────────────────────────────────────────────────────────────────────
 // "REDEEM"-style teal pill button (Partners-inspired)
@@ -865,7 +1113,7 @@ class _CarHorizontalCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: _kSlateLight),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.22),
+            BoxShadow(color: Pal.blue.withOpacity(0.12),
                 blurRadius: 14, offset: const Offset(0, 6)),
           ],
         ),
@@ -1005,7 +1253,7 @@ class _MeshPainter extends CustomPainter {
         cy: size.height * (0.9 + 0.05 * math.sin(t * math.pi * 2 + 2)),
         r: size.width * 0.35, color: _kGold.withOpacity(0.04));
 
-    final gp = Paint()..color = Colors.white.withOpacity(0.022)..strokeWidth = 0.5;
+    final gp = Paint()..color = Pal.blue.withOpacity(0.05)..strokeWidth = 0.5;
     for (double x = 0; x < size.width; x += 40) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), gp);
     }

@@ -1,4 +1,5 @@
 // lib/main.dart
+import 'utils/palette.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,12 +9,12 @@ import 'screens/auth/login_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
 
 // ── Same palette used across auth screens ─────────────────────────────────────
-const _kNavy     = Color(0xFF0A0F1E);
-const _kTeal     = Color(0xFF00C9A7);
-const _kTealDark = Color(0xFF00897B);
-const _kGold     = Color(0xFFFFBE0B);
-const _kSlate    = Color(0xFF1E2A3A);
-const _kTextDim  = Color(0xFF8899AA);
+const _kNavy     = Pal.bg;
+const _kTeal     = Pal.blue;
+const _kTealDark = Pal.blueDark;
+const _kGold     = Pal.gold;
+const _kSlate    = Pal.card;
+const _kTextDim  = Pal.textDim;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,7 +26,8 @@ void main() async {
 
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
   ));
 
   await Supabase.initialize(
@@ -165,7 +167,7 @@ class _SplashScreenState extends State<SplashScreen>
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => const Icon(
                               Icons.directions_car_rounded,
-                              color: Colors.white,
+                              color: Pal.blue,
                               size: 50,
                             ),
                           ),
@@ -179,7 +181,7 @@ class _SplashScreenState extends State<SplashScreen>
                         style: TextStyle(
                           fontSize: 36,
                           fontWeight: FontWeight.w900,
-                          color: Colors.white,
+                          color: Pal.text,
                           letterSpacing: -0.8,
                         ),
                       ),
@@ -280,7 +282,7 @@ class _SplashMeshPainter extends CustomPainter {
 
     // Subtle grid
     final gp = Paint()
-      ..color = Colors.white.withOpacity(0.025)
+      ..color = Pal.blue.withOpacity(0.05)
       ..strokeWidth = 0.5;
     for (double x = 0; x < size.width; x += 40) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), gp);

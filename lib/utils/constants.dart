@@ -7,9 +7,9 @@ class AppColors {
   AppColors._();
 
   // Brand
-  static const Color primary      = Color(0xFF1B5E20);   // deep green
-  static const Color primaryDark  = Color(0xFF003300);   // gradient start (darker)
-  static const Color primaryLight = Color(0xFF4CAF50);   // gradient end / Approved badge
+  static const Color primary      = Color(0xFF1565C0);   // brand blue
+  static const Color primaryDark  = Color(0xFF0D47A1);   // gradient start (darker)
+  static const Color primaryLight = Color(0xFF42A5F5);   // gradient end / Approved badge
 
   static const Color accent       = Color(0xFFFFC107);   // amber
   static const Color accentLight  = Color(0xFFFFECB3);   // light amber (on dark bg text)
@@ -21,16 +21,16 @@ class AppColors {
   static const Color info     = Color(0xFF0277BD);   // blue — Completed / info
 
   // Surfaces & borders
-  static const Color surface  = Color(0xFFF5F5F5);
-  static const Color border   = Color(0xFFDDDDDD);
+  static const Color surface  = Color(0xFFF5F8FD);
+  static const Color border   = Color(0xFFD9E4F5);
 
   // Text
-  static const Color textPrimary   = Color(0xFF212121);
-  static const Color textSecondary = Color(0xFF757575);
+  static const Color textPrimary   = Color(0xFF0F1B33);
+  static const Color textSecondary = Color(0xFF64748B);
   static const Color textHint      = Color(0xFFBDBDBD);
 
   // Status badge backgrounds
-  static const Color activeBg  = Color(0xFFE8F5E9);   // light green
+  static const Color activeBg  = Color(0xFFE8F5E9);   // light green (status: active)
   static const Color pendingBg = Color(0xFFFFF8E1);   // light amber
   static const Color errorBg   = Color(0xFFFFEBEE);   // light red
 
@@ -86,7 +86,7 @@ class AppTheme {
           ),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         ),
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
